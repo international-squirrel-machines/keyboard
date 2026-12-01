@@ -79,6 +79,25 @@ VID/PID: **0x1209 / 0x0001**.
 
 Diodes: cathode toward COL, anode toward switch toward ROW.
 
+### Firmware key map
+
+Rows and columns are zero-indexed. The cells below are hexadecimal USB HID
+Keyboard/Keypad usage IDs in COL0–COL13 order. `00` is unused.
+
+```text
+ROW0  29 1E 1F 20 21 22 23 24 25 26 27 2D 2E 2A
+ROW1  2B 14 1A 08 15 17 1C 18 0C 12 13 2F 30 31
+ROW2  39 04 16 07 09 0A 0B 0D 0E 0F 33 34 28 00
+ROW3  E1 1D 1B 06 19 05 11 10 36 37 38 E5 00 00
+ROW4  E0 E3 E2 2C 00 00 00 00 E6 E7 65 E4 00 00
+```
+
+The scanner drives one row low at a time, waits 5 µs before reading the
+columns, and leaves inactive rows as inputs. The firmware loop waits 1 ms
+between iterations and scans when the HID endpoint is ready. Firmware
+debounce is currently unimplemented. The report carries up to six
+non-modifier keys and eight modifier bits.
+
 ### Power
 
 - USB-C VBUS → USBLC6 ESD → module 5 V / onboard 3V3
