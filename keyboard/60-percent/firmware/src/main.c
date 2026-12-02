@@ -17,7 +17,25 @@ static const uint8_t keymap[MATRIX_ROWS][MATRIX_COLS] = {
     /* row4 */ {0xE0, 0xE3, 0xE2, 0x2C, 0x00, 0x00, 0x00, 0x00, 0xE6, 0xE7, 0x65, 0xE4, 0x00, 0x00},
 };
 
-static uint16_t prev[MATRIX_ROWS];
+enum { DEBOUNCE_SAMPLES = 5 };
+static uint16_t history[DEBOUNCE_SAMPLES][MATRIX_ROWS];
+static uint16_t stable[MATRIX_ROWS];
+static unsigned next_sample;
+
+static void scan_keys(void) {
+  matrix_scan_full(history[next_sample]);
+  next_sample = (next_sample + 1) % DEBOUNCE_SAMPLES;
+
+  for (unsigned row = 0; row < MATRIX_ROWS; ++row) {
+    uint16_t always_pressed = history[0][row];
+    uint16_t ever_pressed = history[0][row];
+    for (unsigned sample = 1; sample < DEBOUNCE_SAMPLES; ++sample) {
+      always_pressed &= history[sample][row];
+      ever_pressed |= history[sample][row];
+    }
+    stable[row] = (stable[row] & ever_pressed) | always_pressed;
+  }
+}
 
 void tud_hid_report_complete_cb(uint8_t instance, uint8_t const *report, uint16_t len) {
   (void)instance;
@@ -49,16 +67,13 @@ static void hid_task(void) {
     return;
   }
 
-  uint16_t now[MATRIX_ROWS];
-  matrix_scan_full(now);
-
   uint8_t modifier = 0;
   uint8_t keys[6] = {0};
   unsigned ki = 0;
 
   for (unsigned r = 0; r < MATRIX_ROWS; r++) {
     for (unsigned c = 0; c < MATRIX_COLS; c++) {
-      if (!(now[r] & (1u << c))) {
+      if (!(stable[r] & (1u << c))) {
         continue;
       }
       uint8_t code = keymap[r][c];
@@ -71,7 +86,6 @@ static void hid_task(void) {
         keys[ki++] = code;
       }
     }
-    prev[r] = now[r];
   }
 
   tud_hid_keyboard_report(0, modifier, keys);
@@ -83,6 +97,7 @@ int main(void) {
 
   while (true) {
     tud_task();
+    scan_keys();
     hid_task();
     sleep_ms(1);
   }
