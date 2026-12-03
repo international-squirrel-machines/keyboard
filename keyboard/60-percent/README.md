@@ -94,8 +94,8 @@ ROW4  E0 E3 E2 2C 00 00 00 00 E6 E7 65 E4 00 00
 
 The scanner drives one row low at a time, waits 5 µs before reading the
 columns, and leaves inactive rows as inputs. The firmware loop waits 1 ms
-between iterations and scans when the HID endpoint is ready. Firmware
-debounce is currently unimplemented. The report carries up to six
+between iterations and scans independently of HID endpoint readiness. A
+key changes state after five consecutive samples agree. The report carries up to six
 non-modifier keys and eight modifier bits.
 
 ### Power
