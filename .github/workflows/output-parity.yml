@@ -205,26 +205,27 @@ jobs:
           cp -a .deps/source/scripts/ism_hw "$PARITY/source/scripts/"
           cp -a .deps/source/common/kicad "$PARITY/source/common/"
 
-          # Candidate is flattened: variants at repo root, shared checkouts
-          # symlinked as common/ and scripts/ (device generators overlaid).
+          # Candidate is flattened: variants at repo root. Use relative
+          # symlinks so they resolve inside the KiCad container bind-mount.
           cp -a "$VARIANT" "$PARITY/candidate/$VARIANT"
-          ln -sfn "$GITHUB_WORKSPACE/.deps/library" "$PARITY/candidate/common"
+          ln -sfn ../../.deps/library "$PARITY/candidate/common"
           mkdir -p "$PARITY/candidate/scripts"
-          # Flattened build-tools checkout root provides ism_hw and helpers.
-          ln -sfn "$GITHUB_WORKSPACE/.deps/build-tools/ism_hw" "$PARITY/candidate/scripts/ism_hw"
+          # Flattened build-tools checkout root → scripts helpers.
+          ln -sfn ../../../.deps/build-tools/ism_hw "$PARITY/candidate/scripts/ism_hw"
           for helper in prepare_kicad_symbols.py kicad_pcb_order.py kicad_gerber_geometry.py; do
-            ln -sfn "$GITHUB_WORKSPACE/.deps/build-tools/$helper" "$PARITY/candidate/scripts/$helper"
+            ln -sfn "../../../.deps/build-tools/$helper" "$PARITY/candidate/scripts/$helper"
           done
           # Device-owned flat-adapted generators stay local (case pattern).
           cp scripts/build_keyboard*.py "$PARITY/candidate/scripts/"
 
-          # Workspace-level symlinks match the documented consumption pattern.
+          # Workspace-level relative symlinks (documented consumption pattern).
           ln -sfn .deps/library common
           ln -sfn .deps/build-tools scripts-shared
           test -d common/kicad
           test -d scripts-shared/ism_hw
           test -f "$PARITY/candidate/common/kicad/ISM.kicad_sym"
           test -d "$PARITY/candidate/scripts/ism_hw"
+          python3 -c "import sys; sys.path.insert(0, '$PARITY/candidate/scripts'); import ism_hw; print(ism_hw.__file__)"
       - name: Regenerate KiCad, fabrication and shell outputs
         run: |
           set -euo pipefail
