@@ -13,7 +13,7 @@ First device in the International Squirrel Machines line.
 - `large/`
 - `extra-large/`
 
-Each variant has `kicad/`, `fab/`, `firmware/`, and `shell/` at the variant root. Shared KiCad assets come from a pinned [`ism-kicad-library`](https://github.com/international-squirrel-machines/ism-kicad-library) checkout staged as `.deps/library` and symlinked as `common/` (CI also uses relative `ln -sfn library .deps/common` for `${KIPRJMOD}/../../common/kicad`). Shared Python helpers come from a pinned [`ism-hardware-build-tools`](https://github.com/international-squirrel-machines/ism-hardware-build-tools) checkout (flattened root) exposed under `scripts/` beside the device generators. CAD verification uses [`ism-cad-verifier`](https://github.com/international-squirrel-machines/ism-cad-verifier) checked out as `tools/`. `scripts/build_keyboard_60_mod.py` is a thin shim over the pinned build-tools canonical (not a vendored near-copy); pin `c3c0c61` (flatten-aware `60-percent/` `OUT`).
+Each variant has `kicad/`, `fab/`, `firmware/`, and `shell/` at the variant root. Shared KiCad assets come from a pinned [`ism-kicad-library`](https://github.com/international-squirrel-machines/ism-kicad-library) checkout staged as `.deps/library` and symlinked as `common/` (CI also uses relative `ln -sfn library .deps/common` for `${KIPRJMOD}/../../common/kicad`). Shared Python helpers (`ism_hw`) come from a pinned [`ism-hardware-build-tools`](https://github.com/international-squirrel-machines/ism-hardware-build-tools) checkout (flattened root); copy `ism_hw` into `scripts/` so `util.REPO_ROOT` stays this device tree. Device generators live in `scripts/` (including device-owned `build_keyboard_60_mod.py`, same pattern as camera’s `build_camera.py`). CAD verification uses [`ism-cad-verifier`](https://github.com/international-squirrel-machines/ism-cad-verifier) checked out as `tools/`. Pins: library `03ef129…`, build-tools `c3c0c61…`.
 
 ## Generate
 
@@ -28,7 +28,6 @@ git clone https://github.com/international-squirrel-machines/ism-hardware-build-
 git -C .deps/build-tools checkout c3c0c61636a2f96c0ee50e68ff98bfe933381b8f
 # Copy (do not symlink) ism_hw so util.REPO_ROOT stays the device checkout.
 rm -rf scripts/ism_hw && cp -a .deps/build-tools/ism_hw scripts/ism_hw
-# Expose the pinned tree so scripts/build_keyboard_60_mod.py can load the canonical.
 ln -sfn .deps/build-tools scripts-shared
 
 python3 scripts/build_keyboard_final.py   # 60%; see scripts/build_keyboard_*.py

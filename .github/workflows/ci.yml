@@ -81,6 +81,8 @@ jobs:
         run: |
           set -euo pipefail
           # Relative symlinks so the KiCad container bind-mount at /workspace still resolves.
+          # Keep device-owned scripts/ (incl. build_keyboard_60_mod.py); copy ism_hw so
+          # util.REPO_ROOT resolves to this checkout (do not symlink scripts → .deps).
           git rev-parse HEAD
           git -C .deps/library rev-parse HEAD | tee artifacts-rev-library.txt
           git -C .deps/build-tools rev-parse HEAD | tee artifacts-rev-build-tools.txt
@@ -88,20 +90,21 @@ jobs:
           test "$(cat artifacts-rev-build-tools.txt)" = "$BUILD_TOOLS_REF"
           ln -sfn .deps/library common
           ln -sfn library .deps/common
-          gens="$(mktemp -d)"
-          cp scripts/build_keyboard_*.py "$gens/"
-          rm -rf scripts
-          ln -sfn .deps/build-tools scripts
-          cp "$gens"/build_keyboard_*.py scripts/
-          rm -rf "$gens"
+          ln -sfn .deps/build-tools scripts-shared
+          rm -rf scripts/ism_hw
+          cp -a .deps/build-tools/ism_hw scripts/ism_hw
           test -d common/kicad
           test -f .deps/common/kicad/ISM.kicad_sym
           test -f scripts/ism_hw/__init__.py
           test -f "scripts/$GENERATOR"
           test -f scripts/build_keyboard_60_mod.py
+          test -f scripts-shared/prepare_kicad_symbols.py
+          # Device-owned 60_mod must not be a thin build-tools shim.
+          ! grep -q 'Pinned ism-hardware-build-tools build_keyboard_60_mod.py not found' \
+            scripts/build_keyboard_60_mod.py
           readlink common
-          readlink scripts
           readlink .deps/common
+          readlink scripts-shared
           # Split needle so this check cannot match its own workflow text.
           ! grep -RFn "squirelworks/""international-squirrel-machines" .github/workflows
       - name: Regenerate board in pinned KiCad 8.0.9
