@@ -102,7 +102,8 @@ jobs:
           readlink common
           readlink scripts
           readlink .deps/common
-          ! grep -R -n 'squirelworks/international-squirrel-machines' .github/workflows
+          # Split needle so this check cannot match its own workflow text.
+          ! grep -RFn "squirelworks/""international-squirrel-machines" .github/workflows
       - name: Regenerate board in pinned KiCad 8.0.9
         run: |
           set -euo pipefail

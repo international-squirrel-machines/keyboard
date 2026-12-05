@@ -79,7 +79,8 @@ jobs:
           git -C tools rev-parse HEAD | grep -qx "$CAD_VERIFIER_REF"
           readlink common
           readlink .deps/common
-          ! grep -R -n 'squirelworks/international-squirrel-machines' .github/workflows
+          # Split needle so this check cannot match its own workflow text.
+          ! grep -RFn "squirelworks/""international-squirrel-machines" .github/workflows
       - name: Install OpenSCAD + Python mesh deps
         run: |
           set -euxo pipefail

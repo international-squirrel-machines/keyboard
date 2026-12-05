@@ -42,7 +42,8 @@ jobs:
         run: |
           set -euo pipefail
           git -C scripts rev-parse HEAD | grep -qx "$BUILD_TOOLS_REF"
-          ! grep -R -n 'squirelworks/international-squirrel-machines' .github/workflows
+          # Split needle so this check cannot match its own workflow text.
+          ! grep -RFn "squirelworks/""international-squirrel-machines" .github/workflows
           if [[ "${{ github.event_name }}" != "pull_request" ]]; then
             MATRIX=$(python3 scripts/discover_projects.py --all)
           else
