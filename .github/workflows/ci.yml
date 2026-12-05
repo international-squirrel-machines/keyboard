@@ -1,0 +1,150 @@
+name: Keyboard CAD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+    types: [checks_requested]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LIBRARY_REF: 03ef1296e7b5082cb1ba091fed146666599f1cbb
+  BUILD_TOOLS_REF: c3c0c61636a2f96c0ee50e68ff98bfe933381b8f
+  KICAD_IMAGE: kicad/kicad@sha256:5716d82aa247abdbe512650eb4e8fce5a4031cbbef0a2c8df83208a69fef87b2
+
+jobs:
+  board:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: 40-percent
+            generator: build_keyboard_40.py
+            cpl: ism-keyboard-40-cpl.csv
+            gerbers: ism-keyboard-40-gerbers.zip
+          - variant: 60-percent
+            generator: build_keyboard_final.py
+            cpl: ism-keyboard-60-cpl.csv
+            gerbers: ism-keyboard-60-gerbers.zip
+          - variant: 65-percent
+            generator: build_keyboard_65.py
+            cpl: ism-keyboard-65-cpl.csv
+            gerbers: ism-keyboard-65-gerbers.zip
+          - variant: 75-percent
+            generator: build_keyboard_75.py
+            cpl: ism-keyboard-75-cpl.csv
+            gerbers: ism-keyboard-75-gerbers.zip
+          - variant: tkl
+            generator: build_keyboard_tkl.py
+            cpl: ism-keyboard-tkl-cpl.csv
+            gerbers: ism-keyboard-tkl-gerbers.zip
+          - variant: full-size
+            generator: build_keyboard_full.py
+            cpl: ism-keyboard-full-size-cpl.csv
+            gerbers: ism-keyboard-full-size-gerbers.zip
+          - variant: large
+            generator: build_keyboard_large.py
+            cpl: ism-keyboard-large-cpl.csv
+            gerbers: ism-keyboard-large-gerbers.zip
+          - variant: extra-large
+            generator: build_keyboard_xl.py
+            cpl: ism-keyboard-xl-cpl.csv
+            gerbers: ism-keyboard-xl-gerbers.zip
+    env:
+      VARIANT: ${{ matrix.variant }}
+      GENERATOR: ${{ matrix.generator }}
+      CPL: ${{ matrix.cpl }}
+      GERBERS: ${{ matrix.gerbers }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: international-squirrel-machines/ism-kicad-library
+          ref: ${{ env.LIBRARY_REF }}
+          path: .deps/library
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: international-squirrel-machines/ism-hardware-build-tools
+          ref: ${{ env.BUILD_TOOLS_REF }}
+          path: .deps/build-tools
+          persist-credentials: false
+      - name: Stage pinned shared checkouts
+        run: |
+          set -euo pipefail
+          # Relative symlinks so the KiCad container bind-mount at /workspace still resolves.
+          git rev-parse HEAD
+          git -C .deps/library rev-parse HEAD | tee artifacts-rev-library.txt
+          git -C .deps/build-tools rev-parse HEAD | tee artifacts-rev-build-tools.txt
+          test "$(cat artifacts-rev-library.txt)" = "$LIBRARY_REF"
+          test "$(cat artifacts-rev-build-tools.txt)" = "$BUILD_TOOLS_REF"
+          ln -sfn .deps/library common
+          ln -sfn library .deps/common
+          gens="$(mktemp -d)"
+          cp scripts/build_keyboard_*.py "$gens/"
+          rm -rf scripts
+          ln -sfn .deps/build-tools scripts
+          cp "$gens"/build_keyboard_*.py scripts/
+          rm -rf "$gens"
+          test -d common/kicad
+          test -f .deps/common/kicad/ISM.kicad_sym
+          test -f scripts/ism_hw/__init__.py
+          test -f "scripts/$GENERATOR"
+          test -f scripts/build_keyboard_60_mod.py
+          readlink common
+          readlink scripts
+          readlink .deps/common
+          ! grep -R -n 'squirelworks/international-squirrel-machines' .github/workflows
+      - name: Regenerate board in pinned KiCad 8.0.9
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          docker pull "$KICAD_IMAGE"
+          docker run --rm --network none --user 0:0 \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/workspace" \
+            --workdir /workspace --entrypoint /bin/bash "$KICAD_IMAGE" -ec "
+              set -euo pipefail
+              kicad-cli version | grep -E '^8\\.0\\.9'
+              mkdir -p \"\$HOME/.config/kicad/8.0\"
+              cp /usr/share/kicad/template/{sym-lib-table,fp-lib-table} \"\$HOME/.config/kicad/8.0/\"
+              /usr/bin/python3 -B .deps/build-tools/prepare_kicad_symbols.py /usr/share/kicad/symbols
+              /usr/bin/python3 -B scripts/$GENERATOR
+            "
+          test -s "$VARIANT/fab/$CPL"
+          test -s "$VARIANT/fab/$GERBERS"
+          test -s "$VARIANT/fab/BOM.csv"
+          test -s "$VARIANT/kicad/erc.rpt"
+          test -s "$VARIANT/kicad/drc.rpt"
+          python3 - <<PY
+          from pathlib import Path
+          variant = Path("$VARIANT")
+          for name in ("erc.rpt", "drc.rpt"):
+              text = variant / "kicad" / name
+              errors = sum(1 for line in text.read_text().splitlines() if "; error" in line)
+              print(name, "errors", errors)
+              assert errors == 0, name
+          cpl = (variant / "fab" / "$CPL").read_text(encoding="utf-8").splitlines()
+          assert cpl, "empty CPL"
+          header = cpl[0]
+          assert ("Designator" in header or header.startswith("Ref,")), header
+          print("$VARIANT CPL header ok:", header)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() }}
+        with:
+          name: ism-keyboard-${{ matrix.variant }}-board
+          path: |
+            ${{ matrix.variant }}/fab/${{ matrix.cpl }}
+            ${{ matrix.variant }}/fab/BOM.csv
+            ${{ matrix.variant }}/fab/${{ matrix.gerbers }}
+            ${{ matrix.variant }}/kicad/erc.rpt
+            ${{ matrix.variant }}/kicad/drc.rpt
+          if-no-files-found: error

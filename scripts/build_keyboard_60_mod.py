@@ -2,7 +2,7 @@
 """Shim over pinned ism-hardware-build-tools ``build_keyboard_60_mod``.
 
 Canonical source: ``international-squirrel-machines/ism-hardware-build-tools``
-at pin ``216a0a9`` (flatten-aware ``OUT = REPO_ROOT / "60-percent"``). This
+at pin ``c3c0c61`` (flatten-aware ``OUT = REPO_ROOT / "60-percent"``). This
 repository does not vendor a near-copy; the shim loads the pinned script from
 ``scripts-shared/``, ``.deps/build-tools/``, or ``build-tools-src/``.
 """
@@ -29,7 +29,7 @@ def _find_canonical() -> Path:
     raise FileNotFoundError(
         "Pinned ism-hardware-build-tools build_keyboard_60_mod.py not found "
         "(expected under scripts-shared/, .deps/build-tools/, or build-tools-src/). "
-        "Clone/pin build-tools per README (216a0a9 or newer main after #6 merges)."
+        "Clone/pin build-tools per README (c3c0c61 / c3c0c61636a2f96c0ee50e68ff98bfe933381b8f)."
     )
 
 
