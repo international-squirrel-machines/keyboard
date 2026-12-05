@@ -9,56 +9,70 @@ UUID = re.compile(rb"\b[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\b")
 DATE = re.compile(rb"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:?\d{2})?")
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT / ".deps" / "build-tools") not in sys.path:
-    sys.path.insert(0, str(ROOT / ".deps" / "build-tools"))
+BUILD_TOOLS = ROOT / ".deps" / "build-tools"
+if BUILD_TOOLS.is_dir() and str(BUILD_TOOLS) not in sys.path:
+    sys.path.insert(0, str(BUILD_TOOLS))
+
 try:
     from compare_openscad_stl import facets as stl_facets
-except Exception:  # pragma: no cover - local syntax checks without deps
+except Exception:  # pragma: no cover
     stl_facets = None
 
+try:
+    from kicad_pcb_order import canonical_board
+except Exception:  # pragma: no cover
+    canonical_board = None
 
-def archive_data(path):
+try:
+    from kicad_gerber_geometry import geometry as gerber_geometry
+except Exception:  # pragma: no cover
+    gerber_geometry = None
+
+
+def manufacture_archive(path):
     with ZipFile(path) as archive:
+        if archive.testzip() is not None:
+            raise ValueError(f"Corrupt archive: {path}")
         names = archive.namelist()
         if len(names) != len(set(names)):
             raise ValueError(f"Duplicate archive names in {path}")
-        contents = {}
+        files = {}
         for name in names:
             data = archive.read(name)
             if name.endswith(".gbrjob"):
                 job = json.loads(data)
                 job.get("Header", {}).pop("CreationDate", None)
-                data = json.dumps(job, sort_keys=True).encode()
+                files[name] = job
+            elif gerber_geometry is not None and data.rstrip().endswith(b"M02*"):
+                files[name] = gerber_geometry(data)
             else:
-                data = b"\n".join(
+                files[name] = b"\n".join(
                     line for line in data.splitlines()
-                    if b"TF.CreationDate" not in line and not line.startswith(b";Date:")
+                    if b"TF.CreationDate" not in line
+                    and not line.startswith((b";Date:", b"; Created by ", b"; DRILL file "))
                 )
-            contents[name] = data
-        return contents
+        return files
 
 
 def normalized(path, root):
     if path.suffix == ".zip":
-        return archive_data(path)
+        return manufacture_archive(path)
+    if path.suffix == ".kicad_pcb" and canonical_board is not None:
+        return canonical_board(path.read_text())
+    if path.suffix == ".stl" and stl_facets is not None:
+        return stl_facets(path)
     data = path.read_bytes()
-    if path.suffix in (".stl", ".step"):
+    if path.suffix == ".step":
         return data
     data = data.replace(b"\r\n", b"\n").replace(str(root).encode(), b"<project-root>")
     if path.suffix == ".rpt":
         data = DATE.sub(b"<generated-date>", data)
-    if path.suffix in (".kicad_sch", ".kicad_pcb", ".kicad_pro"):
+    if path.suffix in (".kicad_sch", ".kicad_pro"):
         ids = {}
         data = UUID.sub(lambda match: ids.setdefault(
             match.group(), f"<id-{len(ids)}>".encode()
         ), data)
     return data
-
-
-def same_output(source, candidate, root_left, root_right):
-    if source.suffix == ".stl" and stl_facets is not None:
-        return stl_facets(source) == stl_facets(candidate)
-    return normalized(source, root_left) == normalized(candidate, root_right)
 
 
 def relative_outputs(board, mechanical):
@@ -91,7 +105,7 @@ def main():
         if (not source.is_file() or not candidate.is_file() or
                 not source.stat().st_size or not candidate.stat().st_size):
             differences.append(f"Missing or empty output: {relative}")
-        elif not same_output(source, candidate, left, right):
+        elif normalized(source, left) != normalized(candidate, right):
             differences.append(f"Output differs: {relative}")
         else:
             print(f"Equivalent: {relative}")
