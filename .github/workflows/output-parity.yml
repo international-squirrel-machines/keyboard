@@ -205,13 +205,15 @@ jobs:
           cp -a .deps/source/scripts/ism_hw "$PARITY/source/scripts/"
           cp -a .deps/source/common/kicad "$PARITY/source/common/"
 
-          # Candidate is flattened: variants at repo root. Use relative
-          # symlinks so they resolve inside the KiCad container bind-mount.
+          # Candidate is flattened: variants at repo root. Relative common/
+          # symlink keeps the library visible inside the KiCad container.
+          # ism_hw must be copied (not symlinked): util.REPO_ROOT uses
+          # Path(__file__).resolve().parents[2], which must land on the
+          # device checkout root (scripts/ism_hw/…), not .deps/build-tools.
           cp -a "$VARIANT" "$PARITY/candidate/$VARIANT"
           ln -sfn ../../.deps/library "$PARITY/candidate/common"
           mkdir -p "$PARITY/candidate/scripts"
-          # Flattened build-tools checkout root → scripts helpers.
-          ln -sfn ../../../.deps/build-tools/ism_hw "$PARITY/candidate/scripts/ism_hw"
+          cp -a .deps/build-tools/ism_hw "$PARITY/candidate/scripts/ism_hw"
           for helper in prepare_kicad_symbols.py kicad_pcb_order.py kicad_gerber_geometry.py; do
             ln -sfn "../../../.deps/build-tools/$helper" "$PARITY/candidate/scripts/$helper"
           done
@@ -225,7 +227,17 @@ jobs:
           test -d scripts-shared/ism_hw
           test -f "$PARITY/candidate/common/kicad/ISM.kicad_sym"
           test -d "$PARITY/candidate/scripts/ism_hw"
-          python3 -c "import sys; sys.path.insert(0, '$PARITY/candidate/scripts'); import ism_hw; print(ism_hw.__file__)"
+          python3 -c "
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, 'parity/candidate/scripts')
+          from ism_hw.util import REPO_ROOT
+          from ism_hw.libload import ISM_SYM
+          assert REPO_ROOT.resolve() == Path('parity/candidate').resolve(), REPO_ROOT
+          assert ISM_SYM.is_file(), ISM_SYM
+          print('REPO_ROOT', REPO_ROOT)
+          print('ISM_SYM', ISM_SYM)
+          "
       - name: Regenerate KiCad, fabrication and shell outputs
         run: |
           set -euo pipefail

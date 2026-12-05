@@ -8,6 +8,14 @@ from zipfile import ZipFile
 UUID = re.compile(rb"\b[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\b")
 DATE = re.compile(rb"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:?\d{2})?")
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT / ".deps" / "build-tools") not in sys.path:
+    sys.path.insert(0, str(ROOT / ".deps" / "build-tools"))
+try:
+    from compare_openscad_stl import facets as stl_facets
+except Exception:  # pragma: no cover - local syntax checks without deps
+    stl_facets = None
+
 
 def archive_data(path):
     with ZipFile(path) as archive:
@@ -47,6 +55,12 @@ def normalized(path, root):
     return data
 
 
+def same_output(source, candidate, root_left, root_right):
+    if source.suffix == ".stl" and stl_facets is not None:
+        return stl_facets(source) == stl_facets(candidate)
+    return normalized(source, root_left) == normalized(candidate, root_right)
+
+
 def relative_outputs(board, mechanical):
     return [
         *(Path("kicad") / f"{board}.{suffix}" for suffix in
@@ -77,7 +91,7 @@ def main():
         if (not source.is_file() or not candidate.is_file() or
                 not source.stat().st_size or not candidate.stat().st_size):
             differences.append(f"Missing or empty output: {relative}")
-        elif normalized(source, left) != normalized(candidate, right):
+        elif not same_output(source, candidate, left, right):
             differences.append(f"Output differs: {relative}")
         else:
             print(f"Equivalent: {relative}")
