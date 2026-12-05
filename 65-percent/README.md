@@ -1,9 +1,9 @@
-# ISM Keyboard — 60%
+# ISM Keyboard — 65%
 
-ANSI 60% (5×14 matrix), RP2040 module carrier, USB-C, MX hotswap pads, printable shell.
+ANSI 65% (5×14 matrix, 70 keys: 61-key 60% block + 9-key nav cluster), RP2040 module carrier, USB-C, MX hotswap pads, printable shell.
 Original International Squirrel Machines design (not QMK / not a third-party PCB clone).
 
-Generate KiCad + fab: `python3 scripts/build_keyboard_final.py`  
+Generate KiCad + fab: `python3 scripts/build_keyboard_65.py`  
 Target: **ERC 0 errors**, **DRC 0 errors** (`kicad-cli … --severity-error --exit-code-violations`).
 
 ## Layout
@@ -12,22 +12,23 @@ Target: **ERC 0 errors**, **DRC 0 errors** (`kicad-cli … --severity-error --ex
 |-------|--------|
 | MCU | `ISM_RP2040_Module` carrier (`ISM:RP2040_MOD`) — 2.54 mm breakout |
 | USB | GCT USB4105-class USB-C + USBLC6-2SC6 ESD |
-| Matrix | 61× MX hotswap + SOD-123 1N4148W (cathode → COL) |
+| Matrix | 70× MX hotswap + SOD-123 1N4148W (cathode → COL); nav keys on spare intersections |
+| Nav | DEL, PGUP, PGDN, HOME, END, arrows |
 | Routing | ROW on In1.Cu, COL on In2.Cu, blind vias F↔inner |
 
 Project-local lib tables in `kicad/` point at `${KIPRJMOD}/../../common/kicad` for ISM libs and `${KICAD8_SYMBOL_DIR}` / `${KICAD8_FOOTPRINT_DIR}` for stock KiCad 8 libs.
 
 ## Fab ordering
 
-1. `python3 scripts/build_keyboard_final.py`
-2. Upload `fab/ism-keyboard-60-gerbers.zip` (4-layer gerbers + Excellon drill).
-3. SMT: `fab/ism-keyboard-60-cpl.csv` + `fab/BOM.csv` (LCSC where available).
+1. `python3 scripts/build_keyboard_65.py`
+2. Upload `fab/ism-keyboard-65-gerbers.zip` (4-layer gerbers + Excellon drill).
+3. SMT: `fab/ism-keyboard-65-cpl.csv` + `fab/BOM.csv` (LCSC where available).
 4. Print `shell/case_*.stl` (STEP boxes also in `shell/` via `./export.sh`).
 
 ### Off-board BOM
 
-- 61× MX-compatible switches
-- 61× keycaps (ANSI 60% set)
+- 70× MX-compatible switches
+- 70× keycaps (ANSI 65% set)
 - Stabilizers for 2u+ keys
 - Plate (optional; `shell/case_plate.stl`)
 - Case bottom + top frame (`shell/export.sh`)
@@ -37,26 +38,26 @@ Project-local lib tables in `kicad/` point at `${KIPRJMOD}/../../common/kicad` f
 ## Shell
 
 ```bash
-cd keyboard/60-percent/shell
+cd 65-percent/shell
 ./export.sh   # STL + approximate STEP boxes
 ```
 
 ## Flash
 
 ```bash
-cd keyboard/60-percent/firmware
+cd 65-percent/firmware
 mkdir -p build && cd build
 cmake ..   # needs PICO_SDK_PATH
 make -j
 # BOOT + UF2 → RPI-RP2
 ```
 
-VID/PID: **0x1209 / 0x0001**.
+VID/PID: **0x1209 / 0x0002**.
 
 ## Testing
 
-1. Host enumerates “ISM Keyboard 60%”.
-2. Matrix keys type; modifiers work.
+1. Host enumerates “ISM Keyboard 65%”.
+2. Matrix keys type; nav cluster and modifiers work.
 3. USB suspend/resume still enumerates.
 
 ## Steve interfaces
@@ -65,7 +66,7 @@ VID/PID: **0x1209 / 0x0001**.
 
 - Boot keyboard HID (`HID_ITF_PROTOCOL_KEYBOARD`)
 - Standard 8-byte keyboard report (modifier + 6 keys)
-- Manufacturer `International Squirrel Machines`, Product `ISM Keyboard 60%`
+- Manufacturer `International Squirrel Machines`, Product `ISM Keyboard 65%`
 
 ### GPIO / matrix (module pin ↔ RP2040 GPIO)
 
@@ -79,27 +80,21 @@ VID/PID: **0x1209 / 0x0001**.
 
 Diodes: cathode toward COL, anode toward switch toward ROW.
 
-### Firmware key map
+Nav electrical map (physical right column / arrow cluster):
 
-Rows and columns are zero-indexed. The cells below are hexadecimal USB HID
-Keyboard/Keypad usage IDs in COL0–COL13 order. `00` is unused.
+| Key | Electrical |
+|-----|------------|
+| DEL | R2 C13 |
+| PGUP | R3 C12 |
+| PGDN | R3 C13 |
+| HOME | R4 C8 |
+| END | R4 C9 |
+| UP | R4 C10 |
+| LEFT | R4 C11 |
+| DOWN | R4 C12 |
+| RIGHT | R4 C13 |
 
-```text
-ROW0  29 1E 1F 20 21 22 23 24 25 26 27 2D 2E 2A
-ROW1  2B 14 1A 08 15 17 1C 18 0C 12 13 2F 30 31
-ROW2  39 04 16 07 09 0A 0B 0D 0E 0F 33 34 28 00
-ROW3  E1 1D 1B 06 19 05 11 10 36 37 38 E5 00 00
-ROW4  E0 E3 E2 2C 00 00 00 00 E6 E7 65 E4 00 00
-```
+## Related
 
-The scanner drives one row low at a time, waits 5 µs before reading the
-columns, and leaves inactive rows as inputs. The firmware loop waits 1 ms
-between iterations and scans independently of HID endpoint readiness. A
-key changes state after five consecutive samples agree. The report carries up to six
-non-modifier keys and eight modifier bits.
-
-### Power
-
-- USB-C VBUS → USBLC6 ESD → module 5 V / onboard 3V3
-- CC1/CC2 5.1 kΩ to GND
-- Local 100 nF cluster at module +3V3
+- Roadmap issue: [#62](https://github.com/squirelworks/international-squirrel-machines/issues/62)
+- Sibling: `60-percent/` (PR #128)

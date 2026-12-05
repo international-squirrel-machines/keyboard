@@ -31,4 +31,4 @@ USB HID boot keyboard. Matrix: ROW0–4 on module pads 2–6 (GP0–4); **ROW5 o
 ## Related
 
 - [#65](https://github.com/squirelworks/international-squirrel-machines/issues/65)
-- Sibling: `keyboard/tkl/` (#138), `keyboard/75-percent/` (#136)
+- Sibling: `tkl/` (#138), `75-percent/` (#136)

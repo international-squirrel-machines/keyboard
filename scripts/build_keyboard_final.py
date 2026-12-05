@@ -18,9 +18,11 @@ import pcbnew
 
 from build_keyboard_60_mod import LAYOUT, TW, VIA_D, VIA_DRILL, build_sch
 from ism_hw.pcb_builder import PcbBuilder, mm
-from ism_hw.util import REPO_ROOT, write_text
+from ism_hw.util import write_text
 
-OUT = REPO_ROOT / "keyboard" / "60-percent"
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+OUT = REPO_ROOT / "60-percent"
 KICAD = OUT / "kicad"
 FAB = OUT / "fab"
 ISM_PRETTY = REPO_ROOT / "common" / "kicad" / "ISM.pretty"

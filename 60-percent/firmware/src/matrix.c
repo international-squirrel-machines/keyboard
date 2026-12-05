@@ -1,6 +1,6 @@
 /*
- * ISM 65% key matrix scan — ROW drivers / COL inputs (diode toward COL)
- * GPIO map matches keyboard/65-percent/README.md Steve interface.
+ * ISM 60% key matrix scan — ROW drivers / COL inputs (diode toward COL)
+ * GPIO map matches 60-percent/README.md Steve interface.
  */
 
 #include "matrix.h"
