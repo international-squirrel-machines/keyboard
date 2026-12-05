@@ -47,31 +47,32 @@ def normalized(path, root):
     return data
 
 
-def paths(project, board, mechanical):
+def relative_outputs(board, mechanical):
     return [
-        *(project / "kicad" / f"{board}.{suffix}" for suffix in
+        *(Path("kicad") / f"{board}.{suffix}" for suffix in
           ("kicad_pcb", "kicad_sch", "kicad_pro")),
-        *(project / "kicad" / name for name in
+        *(Path("kicad") / name for name in
           ("erc.rpt", "drc.rpt", "fp-lib-table", "sym-lib-table")),
-        project / "fab/BOM.csv",
-        project / f"fab/{board}-cpl.csv",
-        project / f"fab/{board}-gerbers.zip",
-        *(project / "shell" / f"{stem}.{suffix}" for stem in mechanical
+        Path("fab/BOM.csv"),
+        Path(f"fab/{board}-cpl.csv"),
+        Path(f"fab/{board}-gerbers.zip"),
+        *(Path("shell") / f"{stem}.{suffix}" for stem in mechanical
           for suffix in ("step", "stl")),
     ]
 
 
 def main():
-    command, left, project, board, *mechanical = sys.argv[1:]
+    command, left, right_or_board, *rest = sys.argv[1:]
     left = Path(left).resolve()
-    expected = paths(Path(project), board, mechanical)
     if command == "remove":
-        for relative in expected:
+        board, *mechanical = [right_or_board, *rest]
+        for relative in relative_outputs(board, mechanical):
             (left / relative).unlink(missing_ok=True)
         return 0
-    right = left.parent / "candidate"
+    right = Path(right_or_board).resolve()
+    board, *mechanical = rest
     differences = []
-    for relative in expected:
+    for relative in relative_outputs(board, mechanical):
         source, candidate = left / relative, right / relative
         if (not source.is_file() or not candidate.is_file() or
                 not source.stat().st_size or not candidate.stat().st_size):

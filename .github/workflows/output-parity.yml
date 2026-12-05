@@ -9,6 +9,13 @@ on:
 permissions:
   contents: read
 
+env:
+  SOURCE_REPO: squirelworks/international-squirrel-machines
+  SOURCE_REF: 1e7f6c93bb9fa88a6060b67d5cb8532861da5914
+  LIBRARY_REF: 75ca79338607d014f96ca0aa0fdbeac130050ae1
+  BUILD_TOOLS_REF: 3b97d05f6cf80709f677e56f173c223b32064c65
+  KICAD_IMAGE: kicad/kicad@sha256:5716d82aa247abdbe512650eb4e8fce5a4031cbbef0a2c8df83208a69fef87b2
+
 jobs:
   firmware:
     runs-on: ubuntu-24.04
@@ -17,24 +24,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - project: keyboard/40-percent
+          - variant: 40-percent
             target: ism_keyboard_40
-          - project: keyboard/60-percent
+          - variant: 60-percent
             target: ism_keyboard_60
-          - project: keyboard/65-percent
+          - variant: 65-percent
             target: ism_keyboard_65
-          - project: keyboard/75-percent
+          - variant: 75-percent
             target: ism_keyboard_75
-          - project: keyboard/tkl
+          - variant: tkl
             target: ism_keyboard_tkl
-          - project: keyboard/full-size
+          - variant: full-size
             target: ism_keyboard_full
-          - project: keyboard/large
+          - variant: large
             target: ism_keyboard_large
-          - project: keyboard/extra-large
+          - variant: extra-large
             target: ism_keyboard_xl
     env:
-      PROJECT: ${{ matrix.project }}
+      VARIANT: ${{ matrix.variant }}
       TARGET: ${{ matrix.target }}
       PICO_SDK_PATH: ${{ github.workspace }}/.deps/pico-sdk
       PARITY: ${{ github.workspace }}/parity
@@ -45,8 +52,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          repository: squirelworks/international-squirrel-machines
-          ref: 98f5c515602d6a5f3428cb543b7c2596f46ca887
+          repository: ${{ env.SOURCE_REPO }}
+          ref: ${{ env.SOURCE_REF }}
           path: .deps/source
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -69,13 +76,13 @@ jobs:
           git rev-parse HEAD
           git -C .deps/source rev-parse HEAD
           git -C .deps/pico-sdk rev-parse HEAD
-          mkdir -p "$PARITY"/{source,candidate}/"$(dirname "$PROJECT")"
-          cp -a ".deps/source/$PROJECT" "$PARITY/source/$PROJECT"
-          cp -a "$PROJECT" "$PARITY/candidate/$PROJECT"
+          mkdir -p "$PARITY"/{source,candidate}
+          cp -a ".deps/source/keyboard/$VARIANT" "$PARITY/source/project"
+          cp -a "$VARIANT" "$PARITY/candidate/project"
       - name: Build firmware at the same path and compare UF2
         run: |
           for stage in source candidate; do
-            cp -a "$PARITY/$stage/$PROJECT/firmware" "$PARITY/firmware"
+            cp -a "$PARITY/$stage/project/firmware" "$PARITY/firmware"
             cmake -S "$PARITY/firmware" -B "$PARITY/build" -G Ninja -DPICO_BOARD=pico
             cmake --build "$PARITY/build" --target "$TARGET"
             test -s "$PARITY/build/$TARGET.uf2"
@@ -98,48 +105,48 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - project: keyboard/40-percent
+          - variant: 40-percent
             target: ism_keyboard_40
             generator: build_keyboard_40.py
             board: ism-keyboard-40
             mechanical: case_bottom case_plate case_top_frame
-          - project: keyboard/60-percent
+          - variant: 60-percent
             target: ism_keyboard_60
             generator: build_keyboard_final.py
             board: ism-keyboard-60
             mechanical: case_bottom case_plate case_top_frame
-          - project: keyboard/65-percent
+          - variant: 65-percent
             target: ism_keyboard_65
             generator: build_keyboard_65.py
             board: ism-keyboard-65
             mechanical: case_bottom case_plate case_top_frame
-          - project: keyboard/75-percent
+          - variant: 75-percent
             target: ism_keyboard_75
             generator: build_keyboard_75.py
             board: ism-keyboard-75
             mechanical: case_bottom case_plate case_top_frame
-          - project: keyboard/tkl
+          - variant: tkl
             target: ism_keyboard_tkl
             generator: build_keyboard_tkl.py
             board: ism-keyboard-tkl
             mechanical: case_bottom case_plate case_top_frame
-          - project: keyboard/full-size
+          - variant: full-size
             target: ism_keyboard_full
             generator: build_keyboard_full.py
             board: ism-keyboard-full-size
             mechanical: case_bottom case_plate case_top_frame
-          - project: keyboard/large
+          - variant: large
             target: ism_keyboard_large
             generator: build_keyboard_large.py
             board: ism-keyboard-large
             mechanical: case_bottom case_plate case_top_frame
-          - project: keyboard/extra-large
+          - variant: extra-large
             target: ism_keyboard_xl
             generator: build_keyboard_xl.py
             board: ism-keyboard-xl
             mechanical: case_bottom case_plate case_top_frame
     env:
-      PROJECT: ${{ matrix.project }}
+      VARIANT: ${{ matrix.variant }}
       TARGET: ${{ matrix.target }}
       GENERATOR: ${{ matrix.generator }}
       BOARD: ${{ matrix.board }}
@@ -153,8 +160,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          repository: squirelworks/international-squirrel-machines
-          ref: 98f5c515602d6a5f3428cb543b7c2596f46ca887
+          repository: ${{ env.SOURCE_REPO }}
+          ref: ${{ env.SOURCE_REF }}
           path: .deps/source
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -166,54 +173,81 @@ jobs:
         with:
           persist-credentials: false
           repository: international-squirrel-machines/ism-kicad-library
-          ref: c09acb1486e86010893a5bd4de3c2aac1ee1a7aa
-          path: .deps/common
+          ref: ${{ env.LIBRARY_REF }}
+          path: .deps/library
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
           repository: international-squirrel-machines/ism-hardware-build-tools
-          ref: b306162738b3a72ff9fc6a0c042bec448aa033f3
-          path: .deps/scripts
-      - name: Install CAD toolchain
+          ref: ${{ env.BUILD_TOOLS_REF }}
+          path: .deps/build-tools
+      - name: Install OpenSCAD
         run: |
-          sudo add-apt-repository --no-update -y ppa:kicad/kicad-8.0-releases
-          sudo apt-get -o Acquire::Retries=3 -o APT::Update::Error-Mode=any update
-          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
-            kicad kicad-symbols kicad-footprints openscad fonts-liberation
-          mkdir -p "$HOME/.config/kicad/8.0"
-          cp /usr/share/kicad/template/{sym-lib-table,fp-lib-table} "$HOME/.config/kicad/8.0/"
-          kicad-cli version | grep -E '^8\.'
-          /usr/bin/python3 -c 'import pcbnew'
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends openscad fonts-liberation
           openscad --version
-      - name: Verify revisions and stage source and standalone inputs
+      - name: Stage source and flattened candidate trees
         run: |
+          set -euo pipefail
           git rev-parse HEAD
-          for checkout in source common scripts; do git -C ".deps/$checkout" rev-parse HEAD; done
-          mkdir -p "$PARITY"/{source,candidate}/{"$(dirname "$PROJECT")",common,scripts}
-          cp -a ".deps/source/$PROJECT" "$PARITY/source/$PROJECT"
-          cp -a "$PROJECT" "$PARITY/candidate/$PROJECT"
+          git -C .deps/source rev-parse HEAD
+          git -C .deps/library rev-parse HEAD
+          git -C .deps/build-tools rev-parse HEAD
+          test "$(git -C .deps/library rev-parse HEAD)" = "$LIBRARY_REF"
+          test "$(git -C .deps/build-tools rev-parse HEAD)" = "$BUILD_TOOLS_REF"
+
+          mkdir -p "$PARITY/source" "$PARITY/candidate"
+
+          # Source keeps the monorepo layout under keyboard/.
+          mkdir -p "$PARITY/source"/{keyboard,scripts,common}
+          cp -a ".deps/source/keyboard/$VARIANT" "$PARITY/source/keyboard/$VARIANT"
           cp .deps/source/scripts/build_keyboard*.py "$PARITY/source/scripts/"
-          cp scripts/build_keyboard*.py "$PARITY/candidate/scripts/"
-          cp -a .deps/source/common/kicad "$PARITY/source/common/"
-          cp -a .deps/common/common/kicad "$PARITY/candidate/common/"
           cp -a .deps/source/scripts/ism_hw "$PARITY/source/scripts/"
-          cp -a .deps/scripts/scripts/ism_hw "$PARITY/candidate/scripts/"
-          diff -qr "$PARITY/source/common" "$PARITY/candidate/common"
-          diff -qr "$PARITY/source/scripts/ism_hw" "$PARITY/candidate/scripts/ism_hw"
+          cp -a .deps/source/common/kicad "$PARITY/source/common/"
+
+          # Candidate is flattened: variants at repo root, shared checkouts
+          # symlinked as common/ and scripts/ (device generators overlaid).
+          cp -a "$VARIANT" "$PARITY/candidate/$VARIANT"
+          ln -sfn "$GITHUB_WORKSPACE/.deps/library" "$PARITY/candidate/common"
+          mkdir -p "$PARITY/candidate/scripts"
+          # Flattened build-tools checkout root provides ism_hw and helpers.
+          ln -sfn "$GITHUB_WORKSPACE/.deps/build-tools/ism_hw" "$PARITY/candidate/scripts/ism_hw"
+          for helper in prepare_kicad_symbols.py kicad_pcb_order.py kicad_gerber_geometry.py; do
+            ln -sfn "$GITHUB_WORKSPACE/.deps/build-tools/$helper" "$PARITY/candidate/scripts/$helper"
+          done
+          # Device-owned flat-adapted generators stay local (case pattern).
+          cp scripts/build_keyboard*.py "$PARITY/candidate/scripts/"
+
+          # Workspace-level symlinks match the documented consumption pattern.
+          ln -sfn .deps/library common
+          ln -sfn .deps/build-tools scripts-shared
+          test -d common/kicad
+          test -d scripts-shared/ism_hw
+          test -f "$PARITY/candidate/common/kicad/ISM.kicad_sym"
+          test -d "$PARITY/candidate/scripts/ism_hw"
       - name: Regenerate KiCad, fabrication and shell outputs
         run: |
+          set -euo pipefail
           status=0
-          for side in source candidate; do
-            stage="$PARITY/$side"
-            python3 .github/compare_outputs.py remove "$stage" "$PROJECT" "$BOARD" $MECHANICAL
-            (
-              cd "$stage"
-              /usr/bin/python3 -B "scripts/$GENERATOR"
-            ) > "$stage/cad.log" 2>&1 || status=1
-            (cd "$stage" && bash "$PROJECT/shell/export.sh") > "$stage/shell.log" 2>&1 || status=1
+          SOURCE_PROJECT="keyboard/$VARIANT"
+          CANDIDATE_PROJECT="$VARIANT"
+
+          run_side() {
+            local side="$1" project="$2" generator="$3"
+            local stage="$PARITY/$side"
+            python3 .github/compare_outputs.py remove "$stage/$project" "$BOARD" $MECHANICAL
+            bash .github/run-cad-generator.sh "$side" "$generator" \
+              > "$stage/cad.log" 2>&1 || status=1
+            (cd "$stage" && bash "$project/shell/export.sh") > "$stage/shell.log" 2>&1 || status=1
             cat "$stage/cad.log" "$stage/shell.log"
-          done
-          python3 .github/compare_outputs.py compare "$PARITY/source" "$PROJECT" "$BOARD" $MECHANICAL
+          }
+
+          run_side source "$SOURCE_PROJECT" "$GENERATOR"
+          run_side candidate "$CANDIDATE_PROJECT" "$GENERATOR"
+          python3 .github/compare_outputs.py compare \
+            "$PARITY/source/$SOURCE_PROJECT" \
+            "$PARITY/candidate/$CANDIDATE_PROJECT" \
+            "$BOARD" $MECHANICAL
           exit "$status"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: ${{ !cancelled() }}
@@ -221,8 +255,12 @@ jobs:
           name: ${{ matrix.target }}-cad-parity
           path: |
             ${{ env.PARITY }}/*/*.log
-            ${{ env.PARITY }}/*/${{ matrix.project }}/kicad/*
-            ${{ env.PARITY }}/*/${{ matrix.project }}/fab/*
-            ${{ env.PARITY }}/*/${{ matrix.project }}/shell/*.stl
-            ${{ env.PARITY }}/*/${{ matrix.project }}/shell/*.step
+            ${{ env.PARITY }}/*/keyboard/${{ matrix.variant }}/kicad/*
+            ${{ env.PARITY }}/*/keyboard/${{ matrix.variant }}/fab/*
+            ${{ env.PARITY }}/*/keyboard/${{ matrix.variant }}/shell/*.stl
+            ${{ env.PARITY }}/*/keyboard/${{ matrix.variant }}/shell/*.step
+            ${{ env.PARITY }}/*/${{ matrix.variant }}/kicad/*
+            ${{ env.PARITY }}/*/${{ matrix.variant }}/fab/*
+            ${{ env.PARITY }}/*/${{ matrix.variant }}/shell/*.stl
+            ${{ env.PARITY }}/*/${{ matrix.variant }}/shell/*.step
           if-no-files-found: warn

@@ -32,4 +32,4 @@ Same USB HID boot keyboard as 60%/65%. Matrix: ROW0–4 on module pads 2–6 (GP
 ## Related
 
 - [#63](https://github.com/squirelworks/international-squirrel-machines/issues/63)
-- Sibling: `keyboard/65-percent/` (PR #133), `keyboard/60-percent/` (#128)
+- Sibling: `65-percent/` (PR #133), `60-percent/` (#128)

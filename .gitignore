@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.deps/
+parity/
+common
+scripts-shared
+scripts/ism_hw

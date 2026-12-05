@@ -19,9 +19,11 @@ import pcbnew
 import build_keyboard_60_mod as kb60
 from build_keyboard_60_mod import TW, VIA_D, VIA_DRILL, build_sch as build_sch_60
 from ism_hw.pcb_builder import PcbBuilder, mm
-from ism_hw.util import REPO_ROOT, write_text
+from ism_hw.util import write_text
 
-OUT = REPO_ROOT / "keyboard" / "tkl"
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+OUT = REPO_ROOT / "tkl"
 KICAD = OUT / "kicad"
 FAB = OUT / "fab"
 ISM_PRETTY = REPO_ROOT / "common" / "kicad" / "ISM.pretty"

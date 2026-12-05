@@ -31,4 +31,4 @@ USB HID boot keyboard. Matrix: ROW0–3 → GP0–3; COL0–11 → GP5–16.
 ## Related
 
 - [#60](https://github.com/squirelworks/international-squirrel-machines/issues/60)
-- Sibling: `keyboard/full-size/` (#141), `keyboard/60-percent/` (#128)
+- Sibling: `full-size/` (#141), `60-percent/` (#128)
