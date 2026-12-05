@@ -25,7 +25,8 @@ ln -sfn common-src common
 
 git clone https://github.com/international-squirrel-machines/ism-hardware-build-tools build-tools-src
 git -C build-tools-src checkout 3b97d05f6cf80709f677e56f173c223b32064c65
-ln -sfn ../build-tools-src/ism_hw scripts/ism_hw
+# Copy (do not symlink) ism_hw so util.REPO_ROOT stays the device checkout.
+rm -rf scripts/ism_hw && cp -a build-tools-src/ism_hw scripts/ism_hw
 
 python3 scripts/build_keyboard_final.py   # 60%; see scripts/build_keyboard_*.py
 cd 60-percent/shell && ./export.sh
