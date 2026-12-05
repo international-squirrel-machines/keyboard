@@ -13,7 +13,7 @@ First device in the International Squirrel Machines line.
 - `large/`
 - `extra-large/`
 
-Each variant has `kicad/`, `fab/`, `firmware/`, and `shell/` at the variant root. Shared KiCad assets come from a pinned [`ism-kicad-library`](https://github.com/international-squirrel-machines/ism-kicad-library) checkout symlinked as `common/`. Shared Python helpers come from a pinned [`ism-hardware-build-tools`](https://github.com/international-squirrel-machines/ism-hardware-build-tools) checkout (flattened root) exposed under `scripts/` beside the device generators. `scripts/build_keyboard_60_mod.py` is a thin shim over the pinned build-tools canonical (not a vendored near-copy); bump the pin when upstream lands flatten-aware `OUT` paths.
+Each variant has `kicad/`, `fab/`, `firmware/`, and `shell/` at the variant root. Shared KiCad assets come from a pinned [`ism-kicad-library`](https://github.com/international-squirrel-machines/ism-kicad-library) checkout symlinked as `common/`. Shared Python helpers come from a pinned [`ism-hardware-build-tools`](https://github.com/international-squirrel-machines/ism-hardware-build-tools) checkout (flattened root) exposed under `scripts/` beside the device generators. `scripts/build_keyboard_60_mod.py` is a thin shim over the pinned build-tools canonical (not a vendored near-copy); pin `216a0a9` (build-tools [#6](https://github.com/international-squirrel-machines/ism-hardware-build-tools/pull/6), flatten-aware `60-percent/` `OUT`).
 
 ## Generate
 
@@ -24,7 +24,7 @@ git -C common-src checkout 75ca79338607d014f96ca0aa0fdbeac130050ae1
 ln -sfn common-src common
 
 git clone https://github.com/international-squirrel-machines/ism-hardware-build-tools build-tools-src
-git -C build-tools-src checkout 3646ab2eebc1da3cc5787ea8facf4982db857e41
+git -C build-tools-src checkout 216a0a96ed203a681fcf0889f58972a7cb231aa1
 # Copy (do not symlink) ism_hw so util.REPO_ROOT stays the device checkout.
 rm -rf scripts/ism_hw && cp -a build-tools-src/ism_hw scripts/ism_hw
 # Expose the pinned tree so scripts/build_keyboard_60_mod.py can load the canonical.

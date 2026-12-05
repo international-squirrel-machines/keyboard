@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
 """Shim over pinned ism-hardware-build-tools ``build_keyboard_60_mod``.
 
-Canonical source: ``international-squirrel-machines/ism-hardware-build-tools``.
-This repository no longer vendors a near-copy. The shim loads the pinned
-script from ``scripts-shared/``, ``.deps/build-tools/``, or ``build-tools-src/``
-and patches ``OUT`` for the flattened ``60-percent/`` tree (upstream still
-targets monorepo ``keyboard/60-percent/``).
-
-Follow-up: bump ``BUILD_TOOLS_REF`` when build-tools lands flatten-aware
-paths; drop this shim if the pin can be imported directly.
+Canonical source: ``international-squirrel-machines/ism-hardware-build-tools``
+at pin ``216a0a9`` (flatten-aware ``OUT = REPO_ROOT / "60-percent"``). This
+repository does not vendor a near-copy; the shim loads the pinned script from
+``scripts-shared/``, ``.deps/build-tools/``, or ``build-tools-src/``.
 """
 
 from __future__ import annotations
@@ -33,8 +29,7 @@ def _find_canonical() -> Path:
     raise FileNotFoundError(
         "Pinned ism-hardware-build-tools build_keyboard_60_mod.py not found "
         "(expected under scripts-shared/, .deps/build-tools/, or build-tools-src/). "
-        "Clone/pin build-tools per README. Follow-up: bump pin when upstream OUT "
-        "is flatten-aware."
+        "Clone/pin build-tools per README (216a0a9 or newer main after #6 merges)."
     )
 
 
@@ -50,12 +45,6 @@ sys.modules["build_keyboard_60_mod"] = _mod
 if __name__ != "__main__":
     sys.modules[__name__] = _mod
 _spec.loader.exec_module(_mod)
-
-# Flatten-aware paths for this repository.
-_mod.OUT = _REPO / "60-percent"
-_mod.KICAD = _mod.OUT / "kicad"
-_mod.FAB = _mod.OUT / "fab"
-_mod.ISM_PRETTY = _REPO / "common" / "kicad" / "ISM.pretty"
 
 if __name__ == "__main__":
     raise SystemExit(_mod.main())
